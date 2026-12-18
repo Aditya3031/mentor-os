@@ -1,0 +1,1296 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   MENTOR-OS — retro OS design system
+   Window chrome is a warm gray; every theme recolors the
+   desktop + title bars through --accent via color-mix.
+   ============================================================ */
+
+@layer base {
+  :root {
+    /* Chrome (window body) grays */
+    --chrome: 48 8% 78%; /* #c9c6bc-ish warm gray */
+    --chrome-hi: 48 14% 90%;
+    --chrome-lo: 48 5% 60%;
+
+    /* Token remap: bg-0 = desktop, bg-1/2 = chrome surfaces */
+    --bg-0: 176 78% 25%; /* fallback desktop teal; themes override via --desktop */
+    --bg-1: 48 8% 78%;
+    --bg-2: 48 6% 70%;
+    --surface: 48 8% 78%;
+    --border: 48 4% 40%;
+
+    /* Ink on chrome */
+    --text: 40 8% 8%;
+    --text-dim: 40 5% 28%;
+    --text-faint: 40 4% 44%;
+
+    --accent: 260 100% 80%;
+    --accent-alt: 207 100% 74%;
+    --radius: 0px;
+
+    /* Derived retro colors (oklch mix keeps saturation when darkening) */
+    --accent-deep: color-mix(in oklch, hsl(var(--accent)), black 55%);
+    --accent-mid: color-mix(in oklch, hsl(var(--accent)), black 30%);
+    --desktop: color-mix(in oklch, hsl(var(--accent)), #0c4844 80%);
+    --title-grad: linear-gradient(
+      90deg,
+      var(--accent-deep) 0%,
+      color-mix(in oklch, hsl(var(--accent-alt)), black 35%) 100%
+    );
+
+    /* Bevel edges */
+    --edge-black: #1c1b17;
+    --edge-dark: #8b887c;
+    --edge-light: #f5f3ea;
+    --edge-white: #ffffff;
+
+    /* Paper = white input wells / list surfaces */
+    --paper: #fbfaf3;
+
+    /* Font indirection — skins remap these (defaults = retro95) */
+    --ui-display: var(--font-pixel), monospace;
+    --ui-digits: var(--font-digits), monospace;
+    --ui-body: var(--font-body), monospace;
+  }
+
+  /* Theme variants — set on <body data-theme="..."> */
+  body[data-theme="aurora"] {
+    --accent: 260 85% 66%;
+    --accent-alt: 207 90% 60%;
+  }
+  body[data-theme="tokyo"] {
+    --accent: 330 90% 60%;
+    --accent-alt: 230 90% 62%;
+  }
+  body[data-theme="cafe"] {
+    --accent: 28 65% 50%;
+    --accent-alt: 22 55% 45%;
+  }
+  body[data-theme="library"] {
+    --accent: 36 55% 45%;
+    --accent-alt: 28 45% 40%;
+  }
+  body[data-theme="cyber"] {
+    --accent: 170 100% 34%;
+    --accent-alt: 320 95% 50%;
+  }
+  body[data-theme="cozy"] {
+    --accent: 355 70% 60%;
+    --accent-alt: 0 55% 52%;
+  }
+  body[data-theme="cabin"] {
+    --accent: 205 48% 48%;
+    --accent-alt: 210 38% 42%;
+  }
+  body[data-theme="ocean"] {
+    --accent: 195 85% 40%;
+    --accent-alt: 214 78% 48%;
+  }
+  body[data-theme="forest"] {
+    --accent: 142 48% 38%;
+    --accent-alt: 90 45% 38%;
+  }
+  body[data-theme="sunrise"] {
+    --accent: 18 90% 52%;
+    --accent-alt: 40 85% 48%;
+  }
+  body[data-theme="arctic"] {
+    --accent: 190 45% 45%;
+    --accent-alt: 166 45% 40%;
+  }
+  body[data-theme="ember"] {
+    --accent: 12 80% 48%;
+    --accent-alt: 32 75% 44%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply min-h-full overflow-x-hidden;
+  }
+
+  body {
+    background: var(--desktop);
+    letter-spacing: 0;
+    image-rendering: pixelated;
+  }
+
+  /* Classic dotted focus rectangle instead of glow rings */
+  :focus-visible {
+    outline: 1px dotted var(--edge-black);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-deep);
+    color: #fff;
+  }
+
+  /* Chunky retro scrollbars */
+  ::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+  }
+  ::-webkit-scrollbar-track {
+    background: repeating-conic-gradient(
+        hsl(var(--chrome-hi)) 0% 25%,
+        hsl(var(--chrome)) 0% 50%
+      )
+      0 0 / 4px 4px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--chrome));
+    box-shadow:
+      inset -1px -1px 0 var(--edge-black),
+      inset 1px 1px 0 var(--edge-white),
+      inset -2px -2px 0 var(--edge-dark),
+      inset 2px 2px 0 var(--edge-light);
+  }
+  ::-webkit-scrollbar-corner {
+    background: hsl(var(--chrome));
+  }
+}
+
+@layer components {
+  /* ---- Bevels (the classic 2px raised / sunken chrome) ---- */
+  .bevel-out {
+    box-shadow:
+      inset -1px -1px 0 var(--edge-black),
+      inset 1px 1px 0 var(--edge-white),
+      inset -2px -2px 0 var(--edge-dark),
+      inset 2px 2px 0 var(--edge-light);
+  }
+  .bevel-in {
+    box-shadow:
+      inset -1px -1px 0 var(--edge-white),
+      inset 1px 1px 0 var(--edge-black),
+      inset -2px -2px 0 var(--edge-light),
+      inset 2px 2px 0 var(--edge-dark);
+  }
+  .bevel-thin {
+    box-shadow:
+      inset -1px -1px 0 var(--edge-dark),
+      inset 1px 1px 0 var(--edge-light);
+  }
+  .bevel-thin-in {
+    box-shadow:
+      inset -1px -1px 0 var(--edge-light),
+      inset 1px 1px 0 var(--edge-dark);
+  }
+
+  /* ---- Window chrome ---- */
+  .win95 {
+    background: hsl(var(--chrome));
+    color: hsl(var(--text));
+    @apply bevel-out rounded-none;
+  }
+
+  .title-bar {
+    background: var(--title-grad);
+    @apply flex select-none items-center gap-2 px-2 py-1 text-[11px] uppercase tracking-wider text-white;
+    font-family: var(--ui-display);
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
+  }
+  .title-bar-inactive {
+    background: linear-gradient(90deg, #7a786e, #9a988c);
+  }
+
+  /* Tiny square title-bar buttons (— □ ✕) */
+  .tb-btn {
+    background: hsl(var(--chrome));
+    color: hsl(var(--text));
+    @apply bevel-thin grid h-[18px] w-[18px] flex-shrink-0 place-items-center text-[10px] leading-none;
+  }
+  .tb-btn:active {
+    @apply bevel-thin-in;
+  }
+
+  /* ---- Buttons ---- */
+  .btn95 {
+    background: hsl(var(--chrome));
+    color: hsl(var(--text));
+    font-family: var(--ui-display);
+    @apply bevel-out inline-flex select-none items-center justify-center gap-2 rounded-none px-4 py-1.5 text-[11px] uppercase tracking-wide;
+  }
+  .btn95:active {
+    @apply bevel-in;
+    transform: translate(1px, 1px);
+  }
+  .btn95-primary {
+    background: var(--title-grad);
+    color: #fff;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+  }
+  .btn95[disabled] {
+    color: var(--edge-dark);
+    text-shadow: 1px 1px 0 var(--edge-light);
+  }
+
+  /* ---- Sunken white field (inputs, lists, canvases) ---- */
+  .well {
+    background: var(--paper);
+    color: hsl(var(--text));
+    @apply bevel-in rounded-none;
+  }
+
+  /* ---- Legacy classes remapped so old panels instantly retro-fy ---- */
+  .panel {
+    background: hsl(var(--chrome));
+    color: hsl(var(--text));
+    @apply bevel-out rounded-none p-3;
+  }
+  .panel-h {
+    @apply mb-3 flex items-center justify-between;
+  }
+  .panel-h h3 {
+    font-family: var(--ui-display);
+    @apply text-[10px] font-normal uppercase tracking-wider;
+  }
+  .glass {
+    background: hsl(var(--chrome));
+    @apply bevel-thin rounded-none;
+  }
+  .ring-glow {
+    filter: none;
+  }
+
+  /* ---- Status bar (bottom strip of windows) ---- */
+  .status-bar {
+    @apply flex items-center gap-1 px-1 py-1 text-[11px];
+  }
+  .status-cell {
+    @apply bevel-thin-in px-2 py-0.5;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .font-pixel {
+    font-family: var(--ui-display);
+  }
+  .font-digits {
+    font-family: var(--ui-digits);
+  }
+
+  /* Desktop wallpaper: flat theme color + faint dither grid */
+  .bg-stage-base {
+    background-color: var(--desktop);
+    background-image: radial-gradient(
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px
+    );
+    background-size: 4px 4px;
+  }
+
+  /* Subtle CRT scanlines — mounted once, fixed overlay */
+  .crt-overlay {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.055) 0 1px,
+      transparent 1px 3px
+    );
+    mix-blend-mode: multiply;
+  }
+
+  /* Marching ants border (selected desktop icons, drag targets) */
+  .marching-ants {
+    outline: 1px dashed rgba(255, 255, 255, 0.75);
+    outline-offset: 1px;
+  }
+
+  /* ==========================================================
+     Zen / fullscreen mode — hides chrome, keeps FOCUS.EXE
+     ========================================================== */
+  body.zen header,
+  body.zen aside,
+  body.zen .zen-hide {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  body.zen main {
+    padding-bottom: 0 !important;
+    padding-top: 0 !important;
+  }
+}
+
+/* ============================================================
+   INTERFACE SKINS
+   :root defaults = retro95. Each scope below re-derives the
+   entire design layer: variables, bevels, chrome, fonts,
+   desktop, scanlines. Placed after the layers so they win.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   NETRUNNER — cyberpunk neon terminal
+   ------------------------------------------------------------ */
+body[data-skin="cyberpunk"] {
+  --chrome: 258 32% 9%;
+  --chrome-hi: 258 30% 14%;
+  --chrome-lo: 260 34% 5%;
+  --bg-1: 258 32% 9%;
+  --bg-2: 260 34% 6%;
+  --surface: 258 32% 9%;
+  --border: 280 40% 30%;
+
+  --text: 180 45% 88%;
+  --text-dim: 190 22% 64%;
+  --text-faint: 200 14% 44%;
+
+  /* On dark glass the "deep" accent is the BRIGHT one */
+  --accent-deep: color-mix(in oklch, hsl(var(--accent)), white 12%);
+  --accent-mid: hsl(var(--accent));
+  --desktop: color-mix(in oklch, hsl(var(--accent)), #060309 90%);
+  --title-grad: linear-gradient(
+    90deg,
+    color-mix(in oklch, hsl(var(--accent)), black 30%),
+    color-mix(in oklch, hsl(var(--accent-alt)), black 15%)
+  );
+
+  --edge-black: #010103;
+  --edge-dark: color-mix(in oklch, hsl(var(--accent)), #0a0714 72%);
+  --edge-light: color-mix(in oklch, hsl(var(--accent)), #221a38 35%);
+  --edge-white: color-mix(in oklch, hsl(var(--accent)), white 25%);
+
+  --paper: #08050f;
+
+  --ui-display: var(--font-orbitron), monospace;
+  --ui-digits: var(--font-sharetech), monospace;
+  --ui-body: var(--font-sharetech), monospace;
+
+  image-rendering: auto;
+}
+body[data-skin="cyberpunk"] ::selection {
+  background: hsl(var(--accent));
+  color: #000;
+}
+body[data-skin="cyberpunk"] .win95,
+body[data-skin="cyberpunk"] .panel {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.55),
+    0 0 16px hsl(var(--accent) / 0.14),
+    0 6px 28px rgba(0, 0, 0, 0.65);
+}
+body[data-skin="cyberpunk"] .bevel-out {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.5),
+    0 0 10px hsl(var(--accent) / 0.1);
+}
+body[data-skin="cyberpunk"] .bevel-in,
+body[data-skin="cyberpunk"] .bevel-thin-in {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.35),
+    inset 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+body[data-skin="cyberpunk"] .bevel-thin {
+  box-shadow: inset 0 0 0 1px hsl(var(--accent) / 0.3);
+}
+body[data-skin="cyberpunk"] .title-bar {
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 0 hsl(var(--accent) / 0.7);
+  letter-spacing: 0.18em;
+}
+body[data-skin="cyberpunk"] .btn95 {
+  text-shadow: 0 0 6px hsl(var(--accent) / 0.5);
+}
+body[data-skin="cyberpunk"] .btn95:hover {
+  background: color-mix(in oklch, hsl(var(--accent)), #0c0618 78%);
+}
+body[data-skin="cyberpunk"] .btn95-primary {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.9),
+    0 0 14px hsl(var(--accent) / 0.35);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+}
+body[data-skin="cyberpunk"] .bg-stage-base {
+  background-color: var(--desktop);
+  background-image:
+    linear-gradient(hsl(var(--accent) / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--accent) / 0.07) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 120%, hsl(var(--accent) / 0.14), transparent 60%);
+  background-size: 44px 44px, 44px 44px, 100% 100%;
+}
+body[data-skin="cyberpunk"] .crt-overlay {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.28) 100%);
+  mix-blend-mode: multiply;
+}
+body[data-skin="cyberpunk"] .title-bar-inactive {
+  background: linear-gradient(90deg, #1e1b2b, #2a2440);
+}
+
+
+/* ------------------------------------------------------------
+   HOLODECK — translucent AR light-field panels over a dark grid
+   ------------------------------------------------------------ */
+body[data-skin="holo"] {
+  --chrome: 211 55% 9%;
+  --chrome-hi: 210 50% 14%;
+  --chrome-lo: 212 60% 5%;
+  --bg-1: 211 55% 9%;
+  --bg-2: 212 60% 6%;
+  --surface: 211 55% 9%;
+  --border: 205 60% 40%;
+
+  --text: 205 60% 90%;
+  --text-dim: 207 35% 68%;
+  --text-faint: 209 22% 48%;
+
+  --accent-deep: color-mix(in oklch, hsl(var(--accent)), white 18%);
+  --accent-mid: hsl(var(--accent));
+  --desktop: color-mix(in oklch, hsl(var(--accent)), #020610 92%);
+  --title-grad: linear-gradient(
+    90deg,
+    hsl(var(--accent) / 0.45),
+    hsl(var(--accent) / 0.08)
+  );
+
+  --edge-black: #010409;
+  --edge-dark: hsl(var(--accent) / 0.18);
+  --edge-light: hsl(var(--accent) / 0.35);
+  --edge-white: var(--accent-deep);
+
+  --paper: #050b16;
+  --radius: 6px;
+
+  --ui-display: var(--font-rajdhani), sans-serif;
+  --ui-digits: var(--font-chakra), sans-serif;
+  --ui-body: var(--font-chakra), sans-serif;
+
+  image-rendering: auto;
+}
+body[data-skin="holo"] ::selection {
+  background: hsl(var(--accent));
+  color: #000;
+}
+body[data-skin="holo"] :focus-visible {
+  outline: 1px dotted var(--accent-deep);
+}
+body[data-skin="holo"] .win95,
+body[data-skin="holo"] .panel {
+  background: hsl(var(--chrome) / 0.72);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.35),
+    inset 0 1px 0 hsl(var(--accent) / 0.5),
+    0 0 24px hsl(var(--accent) / 0.12),
+    0 10px 34px rgba(0, 0, 0, 0.5);
+}
+body[data-skin="holo"] .bevel-out {
+  box-shadow: inset 0 0 0 1px hsl(var(--accent) / 0.35);
+  border-radius: var(--radius);
+}
+body[data-skin="holo"] .bevel-in,
+body[data-skin="holo"] .bevel-thin-in {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.25),
+    inset 0 2px 8px rgba(0, 0, 0, 0.45);
+  border-radius: var(--radius);
+}
+body[data-skin="holo"] .bevel-thin {
+  box-shadow: inset 0 0 0 1px hsl(var(--accent) / 0.22);
+  border-radius: var(--radius);
+}
+body[data-skin="holo"] .title-bar {
+  text-shadow: 0 0 12px hsl(var(--accent) / 0.6);
+  letter-spacing: 0.2em;
+}
+body[data-skin="holo"] .btn95 {
+  background: hsl(var(--chrome-hi) / 0.5);
+  border-radius: var(--radius);
+  letter-spacing: 0.14em;
+}
+body[data-skin="holo"] .btn95:hover {
+  background: hsl(var(--accent) / 0.16);
+}
+body[data-skin="holo"] .btn95-primary {
+  background: hsl(var(--accent) / 0.3);
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.85),
+    0 0 16px hsl(var(--accent) / 0.3);
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+}
+body[data-skin="holo"] .bg-stage-base {
+  background-color: var(--desktop);
+  background-image:
+    linear-gradient(hsl(var(--accent) / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--accent) / 0.05) 1px, transparent 1px),
+    radial-gradient(ellipse at 20% 0%, hsl(var(--accent) / 0.12), transparent 55%),
+    radial-gradient(ellipse at 85% 100%, hsl(var(--accent-alt) / 0.1), transparent 55%);
+  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+}
+body[data-skin="holo"] .crt-overlay {
+  background:
+    repeating-linear-gradient(0deg, rgba(140, 200, 255, 0.025) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, transparent 65%, rgba(0, 5, 15, 0.3) 100%);
+  mix-blend-mode: screen;
+}
+body[data-skin="holo"] .title-bar-inactive {
+  background: linear-gradient(90deg, rgba(120, 140, 170, 0.25), rgba(120, 140, 170, 0.08));
+}
+
+/* ------------------------------------------------------------
+   STARSHIP — deep-space freighter cockpit: gunmetal + amber
+   ------------------------------------------------------------ */
+body[data-skin="starship"] {
+  --chrome: 219 13% 13%;
+  --chrome-hi: 219 11% 18%;
+  --chrome-lo: 220 15% 8%;
+  --bg-1: 219 13% 13%;
+  --bg-2: 220 15% 9%;
+  --surface: 219 13% 13%;
+  --border: 219 10% 34%;
+
+  --text: 36 32% 88%;
+  --text-dim: 33 15% 64%;
+  --text-faint: 30 8% 44%;
+
+  /* Instrument amber, tinted by the color scheme */
+  --accent-deep: color-mix(in oklch, hsl(var(--accent)), #ffb454 55%);
+  --accent-mid: color-mix(in oklch, hsl(var(--accent)), #ffb454 30%);
+  --desktop: #0b0d12;
+  --title-grad: linear-gradient(90deg, #272c35, #1c212a);
+
+  --edge-black: #05070a;
+  --edge-dark: #31363f;
+  --edge-light: rgba(255, 255, 255, 0.09);
+  --edge-white: rgba(255, 255, 255, 0.16);
+
+  --paper: #0b0d11;
+  --radius: 3px;
+
+  --ui-display: var(--font-michroma), sans-serif;
+  --ui-digits: var(--font-sharetech), monospace;
+  --ui-body: var(--font-body), monospace;
+
+  image-rendering: auto;
+}
+body[data-skin="starship"] ::selection {
+  background: var(--accent-deep);
+  color: #14161a;
+}
+body[data-skin="starship"] :focus-visible {
+  outline: 1px dotted var(--accent-deep);
+}
+body[data-skin="starship"] .win95,
+body[data-skin="starship"] .panel {
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 0 1px #05070a,
+    inset 0 0 0 2px rgba(255, 255, 255, 0.05),
+    0 6px 20px rgba(0, 0, 0, 0.55);
+}
+body[data-skin="starship"] .bevel-out {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 0 1px #05070a;
+  border-radius: var(--radius);
+}
+body[data-skin="starship"] .bevel-in,
+body[data-skin="starship"] .bevel-thin-in {
+  box-shadow:
+    inset 0 0 0 1px #05070a,
+    inset 0 2px 6px rgba(0, 0, 0, 0.6);
+  border-radius: var(--radius);
+}
+body[data-skin="starship"] .bevel-thin {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius);
+}
+body[data-skin="starship"] .title-bar {
+  color: var(--accent-deep);
+  text-shadow: none;
+  letter-spacing: 0.2em;
+  font-size: 10px;
+  box-shadow: inset 0 -1px 0 #05070a;
+}
+body[data-skin="starship"] .btn95 {
+  background: hsl(var(--chrome-hi));
+  letter-spacing: 0.14em;
+  border-radius: var(--radius);
+}
+body[data-skin="starship"] .btn95:hover {
+  box-shadow:
+    inset 0 0 0 1px var(--accent-deep),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+body[data-skin="starship"] .btn95-primary {
+  background: var(--accent-deep);
+  color: #14161a;
+  text-shadow: none;
+}
+body[data-skin="starship"] .well {
+  color: var(--accent-deep);
+}
+body[data-skin="starship"] .bg-stage-base {
+  background-color: var(--desktop);
+  background-image:
+    radial-gradient(1px 1px at 22% 18%, rgba(255, 255, 255, 0.5), transparent 100%),
+    radial-gradient(1px 1px at 68% 62%, rgba(255, 255, 255, 0.35), transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 28%, rgba(255, 255, 255, 0.4), transparent 100%),
+    radial-gradient(1px 1px at 40% 82%, rgba(255, 255, 255, 0.3), transparent 100%),
+    repeating-linear-gradient(0deg, transparent 0 179px, rgba(255, 255, 255, 0.03) 179px 180px);
+  background-size: 420px 420px, 520px 520px, 640px 640px, 380px 380px, 100% 100%;
+}
+body[data-skin="starship"] .crt-overlay {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.35) 100%);
+  mix-blend-mode: multiply;
+}
+body[data-skin="starship"] .title-bar-inactive {
+  background: linear-gradient(90deg, #1d2026, #171a20);
+}
+
+/* ------------------------------------------------------------
+   GHOST — sterile white future lab: hairlines, one quiet accent
+   ------------------------------------------------------------ */
+body[data-skin="ghost"] {
+  --chrome: 210 25% 99%;
+  --chrome-hi: 0 0% 100%;
+  --chrome-lo: 210 18% 93%;
+  --bg-1: 210 25% 99%;
+  --bg-2: 210 20% 95%;
+  --surface: 210 25% 99%;
+  --border: 214 12% 78%;
+
+  --text: 216 18% 10%;
+  --text-dim: 216 9% 38%;
+  --text-faint: 214 7% 56%;
+
+  --accent-deep: color-mix(in oklch, hsl(var(--accent)), black 22%);
+  --accent-mid: hsl(var(--accent));
+  --desktop: color-mix(in oklch, hsl(var(--accent)), #e9edf1 90%);
+  --title-grad: linear-gradient(90deg, #eef1f4, #f9fbfc);
+
+  --edge-black: #c8cdd3;
+  --edge-dark: #dde2e7;
+  --edge-light: #ffffff;
+  --edge-white: #ffffff;
+
+  --paper: #ffffff;
+  --radius: 10px;
+
+  --ui-display: var(--font-rajdhani), sans-serif;
+  --ui-digits: var(--font-rajdhani), sans-serif;
+  --ui-body: var(--font-body), monospace;
+
+  image-rendering: auto;
+}
+body[data-skin="ghost"] ::selection {
+  background: var(--accent-deep);
+  color: #fff;
+}
+body[data-skin="ghost"] :focus-visible {
+  outline: 1px dotted var(--accent-deep);
+}
+body[data-skin="ghost"] .win95,
+body[data-skin="ghost"] .panel {
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 1px rgba(18, 24, 32, 0.1),
+    0 10px 28px rgba(24, 34, 44, 0.09);
+}
+body[data-skin="ghost"] .bevel-out {
+  box-shadow: inset 0 0 0 1px rgba(18, 24, 32, 0.1);
+  border-radius: var(--radius);
+}
+body[data-skin="ghost"] .bevel-in,
+body[data-skin="ghost"] .bevel-thin-in {
+  box-shadow:
+    inset 0 0 0 1px rgba(18, 24, 32, 0.12),
+    inset 0 1px 3px rgba(18, 24, 32, 0.06);
+  border-radius: var(--radius);
+}
+body[data-skin="ghost"] .bevel-thin {
+  box-shadow: inset 0 0 0 1px rgba(18, 24, 32, 0.08);
+  border-radius: var(--radius);
+}
+body[data-skin="ghost"] .title-bar {
+  color: hsl(var(--text-dim));
+  text-shadow: none;
+  letter-spacing: 0.16em;
+  box-shadow:
+    inset 3px 0 0 var(--accent-deep),
+    inset 0 -1px 0 rgba(18, 24, 32, 0.07);
+}
+body[data-skin="ghost"] .btn95 {
+  background: #fff;
+  color: hsl(var(--text-dim));
+  letter-spacing: 0.12em;
+  border-radius: calc(var(--radius) - 3px);
+  box-shadow: inset 0 0 0 1px rgba(18, 24, 32, 0.14);
+}
+body[data-skin="ghost"] .btn95:hover {
+  background: #f1f4f7;
+  color: hsl(var(--text));
+}
+body[data-skin="ghost"] .btn95-primary {
+  background: var(--accent-deep);
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+}
+body[data-skin="ghost"] .bg-stage-base {
+  background-color: var(--desktop);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 70% 8%, hsl(var(--accent) / 0.14), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 40%);
+}
+body[data-skin="ghost"] .crt-overlay {
+  background: none;
+}
+body[data-skin="ghost"] .title-bar-inactive {
+  background: linear-gradient(90deg, #f2f4f6, #f8fafb);
+}
+body[data-skin="ghost"] ::-webkit-scrollbar-track {
+  background: #f0f3f5;
+}
+body[data-skin="ghost"] ::-webkit-scrollbar-thumb {
+  background: #d3d9df;
+  box-shadow: none;
+  border-radius: 8px;
+}
+
+/* ------------------------------------------------------------
+   VOID — true-black OLED minimal: hairlines and type, nothing else
+   ------------------------------------------------------------ */
+body[data-skin="void"] {
+  --chrome: 0 0% 4%;
+  --chrome-hi: 0 0% 8%;
+  --chrome-lo: 0 0% 2%;
+  --bg-1: 0 0% 4%;
+  --bg-2: 0 0% 2%;
+  --surface: 0 0% 4%;
+  --border: 0 0% 22%;
+
+  --text: 0 0% 91%;
+  --text-dim: 0 0% 60%;
+  --text-faint: 0 0% 38%;
+
+  --accent-deep: color-mix(in oklch, hsl(var(--accent)), white 20%);
+  --accent-mid: hsl(var(--accent));
+  --desktop: #000;
+  --title-grad: linear-gradient(90deg, #131313, #0a0a0a);
+
+  --edge-black: #000;
+  --edge-dark: #1c1c1c;
+  --edge-light: rgba(255, 255, 255, 0.1);
+  --edge-white: rgba(255, 255, 255, 0.18);
+
+  --paper: #0a0a0a;
+  --radius: 8px;
+
+  --ui-display: var(--font-body), monospace;
+  --ui-digits: var(--font-rajdhani), sans-serif;
+  --ui-body: var(--font-body), monospace;
+
+  image-rendering: auto;
+}
+body[data-skin="void"] ::selection {
+  background: var(--accent-deep);
+  color: #000;
+}
+body[data-skin="void"] :focus-visible {
+  outline: 1px dotted var(--accent-deep);
+}
+body[data-skin="void"] .win95,
+body[data-skin="void"] .panel {
+  background: #050505;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+body[data-skin="void"] .bevel-out {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  border-radius: var(--radius);
+}
+body[data-skin="void"] .bevel-in,
+body[data-skin="void"] .bevel-thin-in {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius);
+}
+body[data-skin="void"] .bevel-thin {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius);
+}
+body[data-skin="void"] .title-bar {
+  color: hsl(var(--text-faint));
+  text-shadow: none;
+  letter-spacing: 0.3em;
+  text-transform: lowercase;
+  font-size: 10px;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+}
+body[data-skin="void"] .btn95 {
+  background: transparent;
+  letter-spacing: 0.18em;
+  border-radius: calc(var(--radius) - 3px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+body[data-skin="void"] .btn95:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+body[data-skin="void"] .btn95-primary {
+  background: var(--accent-deep);
+  color: #000;
+  text-shadow: none;
+  box-shadow: none;
+}
+body[data-skin="void"] .bg-stage-base {
+  background-color: #000;
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% 115%,
+    hsl(var(--accent) / 0.1),
+    transparent 70%
+  );
+}
+body[data-skin="void"] .crt-overlay {
+  background: none;
+}
+body[data-skin="void"] .title-bar-inactive {
+  background: #0c0c0c;
+}
+body[data-skin="void"] ::-webkit-scrollbar-track {
+  background: #000;
+}
+body[data-skin="void"] ::-webkit-scrollbar-thumb {
+  background: #202020;
+  box-shadow: none;
+  border-radius: 8px;
+}
+
+body[data-skin="outrun"] {
+  --chrome: 262 48% 12%;
+  --chrome-hi: 262 42% 18%;
+  --chrome-lo: 264 52% 7%;
+  --bg-1: 262 48% 12%;
+  --bg-2: 264 52% 8%;
+  --surface: 262 48% 12%;
+  --border: 320 50% 40%;
+
+  --text: 320 35% 92%;
+  --text-dim: 300 20% 68%;
+  --text-faint: 285 14% 48%;
+
+  --accent-deep: color-mix(in oklch, hsl(var(--accent)), #ff4f9e 45%);
+  --accent-mid: hsl(var(--accent));
+  --desktop: #150a2e;
+  --title-grad: linear-gradient(
+    90deg,
+    color-mix(in oklch, hsl(var(--accent)), #ff2d78 60%),
+    color-mix(in oklch, hsl(var(--accent-alt)), #ff8c42 60%)
+  );
+
+  --edge-black: #08030f;
+  --edge-dark: #3f2364;
+  --edge-light: color-mix(in oklch, hsl(var(--accent)), #ff4f9e 55%);
+  --edge-white: #ffd9ec;
+
+  --paper: #0e0721;
+
+  --ui-display: var(--font-audiowide), sans-serif;
+  --ui-digits: var(--font-digits), monospace;
+  --ui-body: var(--font-body), monospace;
+
+  image-rendering: auto;
+}
+body[data-skin="outrun"] :focus-visible {
+  outline: 1px dotted #ffd9ec;
+}
+body[data-skin="outrun"] .win95,
+body[data-skin="outrun"] .panel {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent-deep), transparent 30%),
+    0 0 20px color-mix(in srgb, var(--accent-deep), transparent 82%),
+    0 8px 30px rgba(0, 0, 0, 0.55);
+}
+body[data-skin="outrun"] .bevel-out {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-deep), transparent 40%);
+}
+body[data-skin="outrun"] .bevel-in,
+body[data-skin="outrun"] .bevel-thin-in {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent-deep), transparent 55%),
+    inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+body[data-skin="outrun"] .bevel-thin {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-deep), transparent 60%);
+}
+body[data-skin="outrun"] .title-bar {
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 120, 180, 0.5);
+}
+body[data-skin="outrun"] .btn95:hover {
+  background: color-mix(in oklch, hsl(var(--accent)), #1c1133 80%);
+}
+body[data-skin="outrun"] .btn95-primary {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 217, 236, 0.5),
+    0 0 16px color-mix(in srgb, var(--accent-deep), transparent 55%);
+}
+/* Sunset sky, striped sun, perspective grid floor */
+body[data-skin="outrun"] .bg-stage-base {
+  background-color: #150a2e;
+  background-image:
+    /* grid floor */
+    linear-gradient(transparent 64%, rgba(255, 95, 162, 0.22) 64.2%, transparent 64.6%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 58px,
+      rgba(255, 95, 162, 0.14) 58px 60px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 34px,
+      rgba(255, 95, 162, 0.12) 34px 36px
+    ),
+    /* sun */
+    radial-gradient(
+      circle at 50% 62%,
+      rgba(255, 140, 66, 0.5) 0 90px,
+      transparent 92px
+    ),
+    /* sky */
+    linear-gradient(180deg, #12082b 0%, #2c0f52 40%, #6d1b5e 62%, #c13a6d 66%, #150a2e 66.5%, #150a2e 100%);
+}
+body[data-skin="outrun"] .crt-overlay {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 62%, rgba(10, 0, 25, 0.35) 100%);
+  mix-blend-mode: multiply;
+}
+
+
+/* ============================================================
+   PARADIGM CHROME SHELLS
+   Each skin's Window renders one of these instead of the OS
+   title bar. Defined once — they only appear under their skin,
+   so they read that skin's variables.
+   ============================================================ */
+
+@keyframes chromeblink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* ---- HUD (cyberpunk): bracket corners, LED header ---- */
+.hud-shell {
+  position: relative;
+  background: hsl(var(--chrome) / 0.94);
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.4),
+    0 0 18px hsl(var(--accent) / 0.12),
+    0 6px 28px rgba(0, 0, 0, 0.6);
+}
+.hud-shell::before,
+.hud-shell::after {
+  content: "";
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+  border-color: hsl(var(--accent) / 0.95);
+  z-index: 1;
+}
+.hud-shell::before {
+  top: -2px;
+  left: -2px;
+  border-top: 2px solid hsl(var(--accent) / 0.95);
+  border-left: 2px solid hsl(var(--accent) / 0.95);
+}
+.hud-shell::after {
+  bottom: -2px;
+  right: -2px;
+  border-bottom: 2px solid hsl(var(--accent) / 0.95);
+  border-right: 2px solid hsl(var(--accent) / 0.95);
+}
+.hud-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  font-family: var(--ui-display);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: var(--accent-deep);
+  border-bottom: 1px solid hsl(var(--accent) / 0.3);
+  background: linear-gradient(90deg, hsl(var(--accent) / 0.16), transparent 65%);
+  user-select: none;
+}
+.hud-led {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  background: var(--accent-deep);
+  box-shadow: 0 0 7px var(--accent-deep);
+  animation: chromeblink 2.6s ease-in-out infinite;
+}
+.hud-toggle {
+  color: var(--accent-deep);
+  font-size: 10px;
+  line-height: 1;
+}
+.hud-nav {
+  font-family: var(--ui-display);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: hsl(var(--text-dim));
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  background: hsl(var(--chrome-hi) / 0.6);
+}
+.hud-nav:hover {
+  color: hsl(var(--text));
+}
+.hud-nav-active {
+  background: hsl(var(--accent) / 0.22);
+  color: var(--accent-deep);
+  text-shadow: 0 0 8px hsl(var(--accent) / 0.6);
+}
+
+
+/* ---- DECK (outrun): sunset strip with a power LED ---- */
+.deck-shell {
+  background: hsl(var(--chrome));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent-deep), transparent 30%),
+    0 0 20px color-mix(in srgb, var(--accent-deep), transparent 82%),
+    0 8px 30px rgba(0, 0, 0, 0.55);
+  padding: 3px;
+}
+.deck-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--title-grad);
+  color: #fff;
+  font-family: var(--ui-display);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 120, 180, 0.5);
+  user-select: none;
+}
+.deck-led {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  background: #3aff9e;
+  box-shadow: 0 0 8px #3aff9e;
+  animation: chromeblink 3.2s ease-in-out infinite;
+}
+.deck-toggle {
+  color: #fff;
+  font-size: 10px;
+}
+
+
+
+/* ---- HOLO (holodeck): translucent AR panel, corner ticks ---- */
+.holo-shell {
+  position: relative;
+  background: hsl(var(--chrome) / 0.72);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.35),
+    inset 0 1px 0 hsl(var(--accent) / 0.5),
+    0 0 24px hsl(var(--accent) / 0.12),
+    0 10px 34px rgba(0, 0, 0, 0.5);
+}
+.holo-shell::before,
+.holo-shell::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  z-index: 1;
+}
+.holo-shell::before {
+  top: -3px;
+  left: -3px;
+  border-top: 1px solid var(--accent-deep);
+  border-left: 1px solid var(--accent-deep);
+}
+.holo-shell::after {
+  bottom: -3px;
+  right: -3px;
+  border-bottom: 1px solid var(--accent-deep);
+  border-right: 1px solid var(--accent-deep);
+}
+.holo-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  font-family: var(--ui-display);
+  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: var(--accent-deep);
+  text-shadow: 0 0 12px hsl(var(--accent) / 0.5);
+  border-bottom: 1px solid hsl(var(--accent) / 0.22);
+  background: linear-gradient(90deg, hsl(var(--accent) / 0.14), transparent 70%);
+  user-select: none;
+}
+.holo-toggle {
+  color: var(--accent-deep);
+  font-size: 10px;
+  line-height: 1;
+}
+
+/* ---- COCKPIT (starship): steel header with caution stripes ---- */
+.cockpit-shell {
+  background: hsl(var(--chrome));
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 0 1px #05070a,
+    inset 0 0 0 2px rgba(255, 255, 255, 0.05),
+    0 6px 20px rgba(0, 0, 0, 0.55);
+}
+.cockpit-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  background: var(--title-grad);
+  color: var(--accent-deep);
+  font-family: var(--ui-display);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  box-shadow: inset 0 -1px 0 #05070a;
+  border-radius: var(--radius) var(--radius) 0 0;
+  user-select: none;
+}
+.cockpit-stripe {
+  width: 20px;
+  height: 10px;
+  flex-shrink: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent-deep) 0 4px,
+    #14161a 4px 8px
+  );
+  box-shadow: inset 0 0 0 1px #05070a;
+}
+.cockpit-toggle {
+  color: var(--accent-deep);
+  font-size: 8px;
+  line-height: 1;
+}
+
+/* ---- GHOST: hairline header with an accent side-bar ---- */
+.ghost-shell {
+  background: hsl(var(--chrome));
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 1px rgba(18, 24, 32, 0.1),
+    0 10px 28px rgba(24, 34, 44, 0.09);
+}
+.ghost-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  font-family: var(--ui-display);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: hsl(var(--text-dim));
+  box-shadow:
+    inset 3px 0 0 var(--accent-deep),
+    inset 0 -1px 0 rgba(18, 24, 32, 0.07);
+  border-radius: var(--radius) var(--radius) 0 0;
+  user-select: none;
+}
+.ghost-toggle {
+  color: hsl(var(--text-faint));
+  font-size: 13px;
+  line-height: 1;
+}
+.ghost-toggle:hover {
+  color: hsl(var(--text));
+}
+
+/* ---- VOID: near-invisible header, pure type ---- */
+.void-shell {
+  background: #050505;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+.void-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  font-family: var(--ui-body);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: hsl(var(--text-faint));
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  user-select: none;
+}
+.void-toggle {
+  color: hsl(var(--text-faint));
+  font-size: 8px;
+  line-height: 1;
+}
+.void-toggle:hover {
+  color: var(--accent-deep);
+}
+
+/* ------------------------------------------------------------
+   Text placed directly on the desktop (page headings/kickers).
+   White with a hard pixel shadow by default; light skins flip
+   to ink, soft skins soften the shadow.
+   ------------------------------------------------------------ */
+.desk-ink {
+  color: #fff;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+.desk-ink-dim {
+  color: rgba(255, 255, 255, 0.7);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+body[data-skin="ghost"] .desk-ink {
+  color: hsl(var(--text));
+  text-shadow: none;
+}
+body[data-skin="ghost"] .desk-ink-dim {
+  color: hsl(var(--text-dim));
+  text-shadow: none;
+}
+body[data-skin="holo"] .desk-ink,
+body[data-skin="void"] .desk-ink {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+body[data-skin="holo"] .desk-ink-dim,
+body[data-skin="void"] .desk-ink-dim {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+}
