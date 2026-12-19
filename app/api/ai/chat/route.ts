@@ -1,4 +1,5 @@
-import { GoogleGenerativeAI, Content } from "@google/generative-ai";
+import { streamText, type ChatTurn } from "@/lib/llm";
+import { llmFailure, rateLimit, readJson } from "@/lib/server";
 
 /**
  * POST /api/ai/chat
@@ -6,61 +7,45 @@ import { GoogleGenerativeAI, Content } from "@google/generative-ai";
  *   messages: { role: "user" | "assistant", content: string }[],
  *   context?: { streakDays?: number, totalHours?: number, currentSubject?: string }
  * }
- * Returns: text/plain stream — caller reads with a ReadableStream.
- *
- * Streaming gives the typewriter effect on the client and lets the user
- * start reading before the AI is done. Same model + key as /api/reflect.
+ * Returns: text/plain stream (typewriter effect on the client).
+ * Errors: plain-text message with a 4xx/5xx status — the chat shows it as-is.
  */
 
 export const runtime = "nodejs";
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+export const maxDuration = 60;
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-}
+const MAX_TURNS = 20;
+const MAX_CHARS_PER_TURN = 4000;
+
+const text = (message: string, status: number, headers?: HeadersInit) =>
+  new Response(message, { status, headers: { "Content-Type": "text/plain; charset=utf-8", ...headers } });
 
 export async function POST(req: Request) {
-  const apiKey =
-    process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const wait = rateLimit(req, "chat", 20);
+  if (wait) return text(`You're sending messages very fast — try again in ${wait}s.`, 429, { "Retry-After": String(wait) });
 
-  if (!apiKey) {
-    return new Response("Gemini API key not configured.", { status: 500 });
+  const body = await readJson<{
+    messages?: ChatTurn[];
+    context?: { streakDays?: number; totalHours?: number; currentSubject?: string };
+  }>(req, 120_000);
+  if (!body) return text("Invalid or too large request.", 400);
+
+  const messages = (Array.isArray(body.messages) ? body.messages : [])
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-MAX_TURNS)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS_PER_TURN) }));
+  // Gemini needs the conversation to start with the user and end with the user.
+  while (messages.length && messages[0].role !== "user") messages.shift();
+  if (!messages.length || messages[messages.length - 1].role !== "user") {
+    return text("Send a message to start.", 400);
   }
 
-  let body: {
-    messages?: ChatMessage[];
-    context?: {
-      streakDays?: number;
-      totalHours?: number;
-      currentSubject?: string;
-    };
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return new Response("Invalid JSON", { status: 400 });
-  }
-
-  const messages = body.messages?.slice(-20) ?? []; // limit to last 20 turns
-  if (messages.length === 0) {
-    return new Response("No messages", { status: 400 });
-  }
-
-  // Build a personalized system prompt from the user's current stats.
-  // Keeps the AI grounded in their actual progress instead of generic.
+  // Ground the coach in the user's actual progress instead of generic advice.
   const ctx = body.context ?? {};
-  const streakLine = ctx.streakDays
-    ? `Current streak: ${ctx.streakDays} day${ctx.streakDays === 1 ? "" : "s"}.`
-    : "No active streak yet.";
-  const hoursLine = ctx.totalHours
-    ? `Total focus time logged: ${ctx.totalHours} hours.`
-    : "Just getting started — no focus time yet.";
-  const subjectLine = ctx.currentSubject
-    ? `Currently studying: ${ctx.currentSubject}.`
-    : "";
-
-  const systemPrompt = `You are a sharp, friendly study coach inside MENTOR-OS — a deep-work productivity app for students.
+  const streak = Number(ctx.streakDays) || 0;
+  const hours = Number(ctx.totalHours) || 0;
+  const subject = typeof ctx.currentSubject === "string" ? ctx.currentSubject.slice(0, 100) : "";
+  const system = `You are a sharp, friendly study coach inside MENTOR-OS — a deep-work productivity app for students.
 
 Your job: help with planning, focus, motivation, explaining concepts, breaking down tasks, and quizzing. Be:
 - Concise (3–5 sentences usually; long form only when explaining a concept)
@@ -74,55 +59,24 @@ If they want a study plan, structure it as a numbered list with time estimates.
 Avoid emojis. Avoid "Great question!" — just answer.
 
 User's current context:
-${streakLine}
-${hoursLine}
-${subjectLine}`.trim();
-
-  // Convert our message format to Gemini's `Content[]` format.
-  // Gemini calls "user" → "user" and "assistant" → "model".
-  const history: Content[] = messages.slice(0, -1).map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: [{ text: m.content }],
-  }));
-  const lastUserMessage = messages[messages.length - 1]?.content ?? "";
+${streak ? `Current streak: ${streak} day${streak === 1 ? "" : "s"}.` : "No active streak yet."}
+${hours ? `Total focus time logged: ${hours} hours.` : "Just getting started — no focus time yet."}
+${subject ? `Currently studying: ${subject}.` : ""}`.trim();
 
   try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: GEMINI_MODEL,
-      systemInstruction: systemPrompt,
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 800,
-      },
-    });
-
-    const chat = model.startChat({ history });
-    const result = await chat.sendMessageStream(lastUserMessage);
-
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      async start(controller) {
-        try {
-          for await (const chunk of result.stream) {
-            const text = chunk.text();
-            if (text) controller.enqueue(encoder.encode(text));
-          }
-          controller.close();
-        } catch (e: any) {
-          controller.enqueue(encoder.encode(`\n\n[error: ${e?.message ?? e}]`));
-          controller.close();
-        }
-      },
-    });
-
+    const { stream, model } = await streamText(
+      { system, history: messages, maxTokens: 1024, temperature: 0.7 },
+      req.signal
+    );
     return new Response(stream, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
+        "X-AI-Model": model,
       },
     });
-  } catch (e: any) {
-    return new Response(`Gemini error (${GEMINI_MODEL}): ${e?.message ?? e}`, { status: 500 });
+  } catch (err) {
+    const { status, message } = llmFailure(err);
+    return text(message, status);
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jsonError, rateLimit, readJson, tooMany } from "@/lib/server";
 import { generateText, NoProviderError } from "@/lib/llm";
 import {
   validateQuestions,
@@ -36,50 +37,53 @@ function chunk(text: string, size = 1400, maxChunks = 6): string[] {
 }
 
 export async function POST(req: NextRequest) {
-  let body: { subject?: string; text?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "invalid JSON body" }, { status: 400 });
-  }
-  const subject = (body.subject || "General").slice(0, 60);
-  const text = (body.text || "").trim();
+  const wait = rateLimit(req, "quiz", 6);
+  if (wait) return tooMany(wait);
+
+  const body = await readJson<{ subject?: string; text?: string }>(req, 200_000);
+  if (!body) return jsonError("Invalid or too large request (max ~40,000 characters of notes).", 400);
+  const subject = String(body.subject || "General").slice(0, 60);
+  const text = String(body.text || "").trim().slice(0, 40_000);
   if (text.length < 200) {
-    return NextResponse.json(
-      { error: "need at least ~200 characters of notes to generate a quiz" },
-      { status: 400 }
-    );
+    return jsonError("Need at least ~200 characters of notes to generate a quiz.", 400);
   }
 
+  // Chunks are sent in parallel and the whole step has a deadline, so long
+  // notes cannot push the function past its time limit.
   const chunks = chunk(text);
   const seen = new Set<string>();
   const questions: QuizQuestion[] = [];
   let provider: QuizBank["source"] | null = null;
   let offline = false;
 
-  for (const c of chunks) {
-    if (questions.length >= 24) break;
-    try {
-      const res = await generateText({
-        system: SYSTEM,
-        user: `Subject: ${subject}\n\nNotes:\n"""\n${c}\n"""\n\nGenerate 4 multiple-choice questions as strict JSON.`,
-        json: true,
-        maxTokens: 1600,
-      });
-      provider = res.provider;
+  const deadline = new Promise<"timeout">((r) => setTimeout(() => r("timeout"), 45_000));
+  const results = chunks.map((c) =>
+    generateText({
+      system: SYSTEM,
+      user: `Subject: ${subject}\n\nNotes:\n"""\n${c}\n"""\n\nGenerate 4 multiple-choice questions as strict JSON.`,
+      json: true,
+      maxTokens: 1600,
+    }).then(
+      (res) => ({ ok: true as const, res, c }),
+      (err: unknown) => ({ ok: false as const, err })
+    )
+  );
+  const settled = await Promise.race([Promise.all(results), deadline]);
+  if (settled !== "timeout") {
+    for (const r of settled) {
+      if (questions.length >= 24) break;
+      if (!r.ok) {
+        if (r.err instanceof NoProviderError) offline = true;
+        continue; // transient failure on this chunk — keep the others
+      }
+      provider = r.res.provider;
       let parsed: unknown;
       try {
-        parsed = JSON.parse(res.text.replace(/^```(json)?|```$/g, "").trim());
+        parsed = JSON.parse(r.res.text.replace(/^```(json)?|```$/g, "").trim());
       } catch {
-        continue; // malformed JSON → skip chunk, validation ethos: silent discard
+        continue; // malformed JSON → skip chunk
       }
-      questions.push(...validateQuestions(parsed, c, seen));
-    } catch (err) {
-      if (err instanceof NoProviderError) {
-        offline = true;
-        break; // no keys at all → cloze everything below
-      }
-      // transient provider failure on this chunk — keep going
+      questions.push(...validateQuestions(parsed, r.c, seen));
     }
   }
 

@@ -27,16 +27,17 @@ Browser (React + Zustand, persisted to localStorage)
    │  fetch
    ▼
 Next.js API routes (server-only)
-   ├─ /api/quiz      notes → chunked → Gemini JSON mode → validate → QuizBank
-   ├─ /api/ai/chat   streaming tutor replies
-   ├─ /api/ai/plan   study-plan generation
-   └─ /api/reflect   post-session reflection summary
-   │
+   ├─ /api/ai/chat   streaming tutor replies (server-sent events → text stream)
+   ├─ /api/quiz      notes → chunks in parallel → Gemini JSON mode → validate → QuizBank
+   ├─ /api/reflect   post-session reflection summary
+   └─ /api/health    liveness + AI config (?deep=1 checks the key end to end)
+   │  lib/llm.ts: timeouts · retries with backoff · model fallback · typed errors
    ▼
-Google Gemini API (gemini-2.5-flash by default)
+Google Gemini API (gemini-2.5-flash, falls back to gemini-2.5-flash-lite)
 ```
 
-- `lib/llm.ts` — thin Gemini client with JSON mode; throws `NoProviderError` when no key is configured so callers can degrade gracefully.
+- `lib/llm.ts` — the one Gemini client every route uses: the key travels in a header (never the URL), 25 s timeouts, retries with exponential backoff on 429/5xx/network errors, automatic fallback to a second model when the first is overloaded, streaming, safety-block handling, and typed errors that become clear user-facing messages.
+- `lib/server.ts` — per-client rate limits (chat 20/min, quiz 6/min, reflect 10/min), size-bounded JSON parsing and consistent JSON errors.
 - `lib/quiz-types.ts` — question validation and the cloze fallback generator.
 - `lib/recall.ts` — pure SM-2 scheduler (no React imports, easy to unit-test).
 - `lib/store.ts` — Zustand store for timer, tasks, sessions and settings.
@@ -53,7 +54,13 @@ Open http://localhost:3000. Get a free Gemini key at https://aistudio.google.com
 
 ## Deploying
 
-Deploy to Vercel and add `GEMINI_API_KEY` under **Project → Settings → Environment Variables**.
+1. Import the repo in Vercel (framework preset: Next.js, no other settings).
+2. **Project → Settings → Environment Variables**: add `GEMINI_API_KEY` (free key from
+   https://aistudio.google.com/app/apikey). Optional: `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`.
+3. Redeploy, then open `/api/health?deep=1` — it should report `"reachable": true`.
+
+Without a key the app still works: the timer, tasks, recall and stats are client-side, the quiz
+falls back to offline cloze questions, and the AI pages explain that the tutor is not configured.
 
 ## Scripts
 
