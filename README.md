@@ -4,6 +4,10 @@ An AI learning companion powered by **Google Gemini**, wrapped in a retro operat
 Paste your notes and get an exam-style quiz, review the questions you missed with spaced repetition,
 ask an AI tutor, and track your focus sessions — all in the browser, no account needed.
 
+| Retro skin | Netrunner skin |
+|---|---|
+| ![Focus timer in the retro skin](docs/img/focus-retro.jpg) | ![The same screen in the Netrunner skin](docs/img/focus-netrunner.jpg) |
+
 **Stack:** Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · Zustand · Gemini API
 
 ## Features
@@ -15,7 +19,7 @@ ask an AI tutor, and track your focus sessions — all in the browser, no accoun
 | **AI.HLP** | Streaming AI tutor chat that knows your current subject, tasks and recent sessions. |
 | **FOCUS.EXE** | Pomodoro timer with ambient soundscapes (rain, café, fire, keyboard, lo-fi, brown noise) synthesized live with the Web Audio API: no audio files, nothing to license. After each session Gemini writes a short reflection summary. |
 | **TASKS.SYS / STATS.EXE / LOG.TXT** | Drag-and-drop tasks, focus analytics (heatmap, streaks, per-subject time), and session history. |
-| **THEMES.CPL** | Seven switchable interface skins (Retro 95, Cyberpunk, Outrun, …). |
+| **THEMES.CPL** | Seven complete interface skins (Retro, Netrunner, Holodeck, Starship, Ghost, Void, Outrun), each restyling every window, font and control, plus colour themes with matching ambience presets. |
 
 All user data lives in `localStorage`; the only server code is four API routes that call Gemini,
 so the API key never reaches the browser.
@@ -69,3 +73,7 @@ falls back to offline cloze questions, and the AI pages explain that the tutor i
 | `npm run dev` | Dev server with Turbopack |
 | `npm run build` | Production build |
 | `npm run type-check` | TypeScript check |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
