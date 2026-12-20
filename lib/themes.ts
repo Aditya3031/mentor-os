@@ -164,37 +164,15 @@ export const THEMES: Theme[] = [
   },
 ];
 
-/**
- * Ambience tracks live in /public/audio/<folder>/ as numbered files
- * (e.g. lofi-1.mp3 ... lofi-19.mp3). Each time the user enables a
- * category, the audio engine picks a random file from 1..count.
- *
- * To add more files: drop them in the matching folder, rename to
- * `<folder>-<n>.mp3`, then bump the `count` here.
- */
-export const AMBIENCE_TRACKS: Record<
-  AmbienceId,
-  { name: string; folder: string; count: number }
-> = {
-  lofi:  { name: "Lofi beats",  folder: "lofi",  count: 19 },
-  rain:  { name: "Rainfall",    folder: "rain",  count: 13 },
-  cafe:  { name: "Café",        folder: "cafe",  count: 18 },
-  fire:  { name: "Fireplace",   folder: "fire",  count: 1 },
-  keys:  { name: "Keyboard",    folder: "keys",  count: 1 },
-  noise: { name: "White noise", folder: "noise", count: 1 },
+/** Display names for the synthesized ambience channels (see lib/ambience-synth.ts). */
+export const AMBIENCE_TRACKS: Record<AmbienceId, { name: string }> = {
+  lofi:  { name: "Lofi beats" },
+  rain:  { name: "Rainfall" },
+  cafe:  { name: "Café" },
+  fire:  { name: "Fireplace" },
+  keys:  { name: "Keyboard" },
+  noise: { name: "Brown noise" },
 };
-
-/** Build a public URL for a specific track number in a category. */
-export function ambienceTrackUrl(id: AmbienceId, n: number): string {
-  const t = AMBIENCE_TRACKS[id];
-  return `/audio/${t.folder}/${t.folder}-${n}.mp3`;
-}
-
-/** Pick a random track number for a category (1..count). */
-export function pickRandomTrack(id: AmbienceId): number {
-  const t = AMBIENCE_TRACKS[id];
-  return Math.floor(Math.random() * t.count) + 1;
-}
 
 export function getTheme(id: ThemeId): Theme {
   return THEMES.find((t) => t.id === id) ?? THEMES[0];

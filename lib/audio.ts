@@ -2,12 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { useStore, type CompletionSoundId } from "./store";
-import {
-  AMBIENCE_TRACKS,
-  ambienceTrackUrl,
-  pickRandomTrack,
-  type AmbienceId,
-} from "./themes";
+import { audioContext, startAmbience, tick, type Voice } from "./ambience-synth";
+import type { AmbienceId } from "./themes";
 
 const FADE_MS = 600;
 
@@ -23,129 +19,62 @@ export const COMPLETION_SOUNDS: Array<{
 ];
 
 /**
- * Ambience audio engine — vanilla HTMLAudioElement based, no library.
+ * Ambience engine. Each category (lofi, rain, cafe, ...) is synthesized live
+ * by lib/ambience-synth.ts: no audio files, nothing to download.
  *
- * Each category (lofi, rain, cafe, ...) has multiple tracks in
- * /public/audio/<folder>/. When the user toggles a category ON,
- * we pick a random track from that category and play it on loop.
- * Toggle OFF fades out and pauses.
- *
- * Re-toggling ON picks a *new* random track — so you get variety
- * across sessions, like a real lofi station.
- *
- * - Lazy: tracks aren't fetched until enabled (no bandwidth waste)
- * - Smooth: 600ms fade in/out + smooth volume slider response
- * - Resilient: missing files log a warning, don't crash
+ * - Lazy: a soundscape is only built when its toggle is switched on
+ * - Smooth: 600 ms fade in/out, and the volume slider glides
+ * - Autoplay-safe: browsers start the AudioContext suspended until the first
+ *   user gesture, so we resume it on the first click, key press or touch
  */
 export function useAmbienceEngine() {
   const ambience = useStore((s) => s.ambience);
-  const audiosRef = useRef<Map<AmbienceId, HTMLAudioElement>>(new Map());
-  const prevEnabledRef = useRef<Map<AmbienceId, boolean>>(new Map());
-  // Tracks whose play() got blocked by browser autoplay policy.
-  // We retry them on the first real user gesture.
-  const pendingPlayRef = useRef<Set<AmbienceId>>(new Set());
+  const voicesRef = useRef<Map<AmbienceId, Voice>>(new Map());
 
-  // Cleanup on unmount
   useEffect(() => {
-    const audios = audiosRef.current;
+    const voices = voicesRef.current;
     return () => {
-      audios.forEach((a) => a.pause());
-      audios.clear();
+      voices.forEach((v) => v.stop());
+      voices.clear();
     };
   }, []);
 
-  // First-interaction retry: any audio that the browser refused to autoplay
-  // gets a second chance the moment the user clicks or presses a key anywhere.
   useEffect(() => {
-    const retry = () => {
-      pendingPlayRef.current.forEach((id) => {
-        const audio = audiosRef.current.get(id);
-        if (audio && audio.paused) {
-          audio.play().catch(() => {});
-        }
-      });
-      pendingPlayRef.current.clear();
-    };
+    const resume = () => void audioContext()?.resume();
     const opts: AddEventListenerOptions = { once: true };
-    document.addEventListener("click", retry, opts);
-    document.addEventListener("keydown", retry, opts);
-    document.addEventListener("touchstart", retry, opts);
+    document.addEventListener("click", resume, opts);
+    document.addEventListener("keydown", resume, opts);
+    document.addEventListener("touchstart", resume, opts);
     return () => {
-      document.removeEventListener("click", retry);
-      document.removeEventListener("keydown", retry);
-      document.removeEventListener("touchstart", retry);
+      document.removeEventListener("click", resume);
+      document.removeEventListener("keydown", resume);
+      document.removeEventListener("touchstart", resume);
     };
   }, []);
 
   useEffect(() => {
+    const ctx = audioContext();
+    if (!ctx) return;
+    const tau = FADE_MS / 1000 / 4; // setTargetAtTime reaches ~98% after 4 time constants
     ambience.forEach((track) => {
-      const wasEnabled = prevEnabledRef.current.get(track.id) ?? false;
-      const justEnabled = track.enabled && !wasEnabled;
-      let audio = audiosRef.current.get(track.id);
-
-      // First-time enable OR re-enable after disable: pick a new random track
-      if (justEnabled) {
-        // Tear down any previous instance so we can swap to a new file
-        if (audio) {
-          audio.pause();
-          audio.src = "";
-        }
-        const trackNum = pickRandomTrack(track.id);
-        const url = ambienceTrackUrl(track.id, trackNum);
-        audio = new Audio(url);
-        audio.loop = true;
-        audio.volume = 0;
-        audio.preload = "auto";
-        audiosRef.current.set(track.id, audio);
-      }
-
-      if (!audio) {
-        prevEnabledRef.current.set(track.id, track.enabled);
-        return;
-      }
-
+      let voice = voicesRef.current.get(track.id);
       if (track.enabled) {
-        if (audio.paused) {
-          audio.play().catch((err) => {
-            if (err?.name === "NotAllowedError") {
-              // Autoplay blocked — queue for retry on next user interaction.
-              pendingPlayRef.current.add(track.id);
-            } else {
-              console.warn(
-                `[ambience] Could not play ${track.id}: ${err?.message ?? err}`
-              );
-            }
-          });
+        if (!voice) {
+          const started = startAmbience(track.id);
+          if (!started) return;
+          voice = started;
+          voicesRef.current.set(track.id, voice);
+          if (ctx.state === "suspended") void ctx.resume().catch(() => {});
         }
-        smoothFade(audio, track.volume, FADE_MS);
-      } else if (!audio.paused) {
-        smoothFade(audio, 0, FADE_MS, () => {
-          if (audio && audio.volume === 0) audio.pause();
-        });
+        voice.output.gain.setTargetAtTime(Math.max(0, Math.min(1, track.volume)), ctx.currentTime, tau);
+      } else if (voice) {
+        const fading = voice;
+        voicesRef.current.delete(track.id);
+        fading.output.gain.setTargetAtTime(0, ctx.currentTime, tau);
+        window.setTimeout(() => fading.stop(), FADE_MS + 100);
       }
-
-      prevEnabledRef.current.set(track.id, track.enabled);
     });
   }, [ambience]);
-}
-
-/** RAF-driven volume ramp. Clamps to [0,1]. */
-function smoothFade(
-  audio: HTMLAudioElement,
-  target: number,
-  duration: number,
-  onDone?: () => void
-) {
-  const start = audio.volume;
-  const startTime = performance.now();
-  const step = () => {
-    const elapsed = performance.now() - startTime;
-    const t = Math.min(1, elapsed / duration);
-    audio.volume = Math.max(0, Math.min(1, start + (target - start) * t));
-    if (t < 1) requestAnimationFrame(step);
-    else onDone?.();
-  };
-  requestAnimationFrame(step);
 }
 
 /**
@@ -159,7 +88,7 @@ export function useTickEngine() {
 
   useEffect(() => {
     if (!running || !ticking || mode !== "focus") return;
-    const id = window.setInterval(() => playSfx(SFX.tick, 0.15), 1000);
+    const id = window.setInterval(() => tick(0.15), 1000);
     return () => window.clearInterval(id);
   }, [running, ticking, mode]);
 }
@@ -189,20 +118,6 @@ export function useCompletionChimeEngine() {
 /* ============================================================
    Sound effects + browser notifications
    ============================================================ */
-
-const sfxCache = new Map<string, HTMLAudioElement>();
-
-export function playSfx(src: string, volume = 0.5) {
-  if (typeof window === "undefined") return;
-  let el = sfxCache.get(src);
-  if (!el) {
-    el = new Audio(src);
-    sfxCache.set(src, el);
-  }
-  el.volume = Math.max(0, Math.min(1, volume));
-  el.currentTime = 0;
-  el.play().catch(() => {});
-}
 
 export function playCompletionSound(sound: CompletionSoundId = "soft-bell") {
   if (typeof window === "undefined") return;
@@ -290,11 +205,6 @@ function completionPartials(sound: CompletionSoundId): Array<{
       ];
   }
 }
-
-export const SFX = {
-  complete: "/audio/complete.mp3",
-  tick: "/audio/tick.mp3",
-} as const;
 
 export function notify(title: string, body: string) {
   if (typeof window === "undefined" || !("Notification" in window)) return;

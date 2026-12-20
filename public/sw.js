@@ -1,4 +1,4 @@
-const CACHE_NAME = "focusflow-app-v1";
+const CACHE_NAME = "mentor-os-v2";
 const APP_SHELL = ["/", "/focus", "/manifest.json"];
 
 self.addEventListener("install", (event) => {

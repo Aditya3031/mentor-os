@@ -13,7 +13,7 @@ ask an AI tutor, and track your focus sessions — all in the browser, no accoun
 | **QUIZ.EXE** | Paste study notes → Gemini generates multiple-choice questions grounded *only* in those notes (strict JSON output, validated and de-duplicated server-side). Works offline with a cloze-deletion fallback when no API key is set. |
 | **RECALL.EXE** | Every missed quiz question becomes a flashcard scheduled with the **SM-2** spaced-repetition algorithm. |
 | **AI.HLP** | Streaming AI tutor chat that knows your current subject, tasks and recent sessions. |
-| **FOCUS.EXE** | Pomodoro timer with ambient soundscapes (rain, café, fire, lo-fi, noise). After each session Gemini writes a short reflection summary. |
+| **FOCUS.EXE** | Pomodoro timer with ambient soundscapes (rain, café, fire, keyboard, lo-fi, brown noise) synthesized live with the Web Audio API: no audio files, nothing to license. After each session Gemini writes a short reflection summary. |
 | **TASKS.SYS / STATS.EXE / LOG.TXT** | Drag-and-drop tasks, focus analytics (heatmap, streaks, per-subject time), and session history. |
 | **THEMES.CPL** | Seven switchable interface skins (Retro 95, Cyberpunk, Outrun, …). |
 
