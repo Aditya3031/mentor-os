@@ -77,3 +77,7 @@ falls back to offline cloze questions, and the AI pages explain that the tutor i
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Behind the project
+
+Why I built this, what I tried, what was hard and what I would improve next: [STORY.md](STORY.md).
